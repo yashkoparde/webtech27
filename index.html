@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Tech Lab (BCSL504) – Instant Program Copier</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: Canvas;
+      --fg: CanvasText;
+      --muted: #64748b;
+      --card: color-mix(in srgb, Canvas 94%, CanvasText 6%);
+      --border: color-mix(in srgb, Canvas 82%, CanvasText 18%);
+      --accent: #2563eb;
+      --accent-fg: #ffffff;
+      --ok: #16a34a;
+      --err: #dc2626;
+      --code-bg: color-mix(in srgb, Canvas 96%, CanvasText 4%);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 1rem;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.45;
+    }
+    main {
+      max-inline-size: 64rem;
+      margin-inline: auto;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: .5rem 1rem;
+      padding-block-end: .75rem;
+      border-block-end: 1px solid var(--border);
+      margin-block-end: 1rem;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      text-wrap: balance;
+    }
+    .sub {
+      margin: 0;
+      font-size: .875rem;
+      color: var(--muted);
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      margin-block-end: .5rem;
+    }
+    h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+      gap: .5rem;
+      margin-block-end: 1.25rem;
+    }
+    .copy {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      min-inline-size: 0;
+    }
+    .qbtn {
+      inline-size: 100%;
+      min-block-size: 2.5rem;
+      padding: .45rem .65rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      font: inherit;
+      font-size: .875rem;
+      font-weight: 500;
+      color: var(--fg);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: .45rem;
+      cursor: pointer;
+      text-align: start;
+    }
+    .qbtn:hover {
+      border-color: var(--accent);
+    }
+    .qbtn:focus-visible, .copy-btn:focus-visible, .toggle-all:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .qlabel {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .qstate {
+      flex: none;
+      font-size: .75rem;
+      font-weight: 600;
+      padding: .12rem .4rem;
+      border-radius: .25rem;
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+    .qbtn[data-copied] {
+      border-color: var(--ok);
+    }
+    .qbtn[data-copied] .qstate {
+      background: var(--ok);
+    }
+    .qbtn[data-failed] {
+      border-color: var(--err);
+    }
+    .qbtn[data-failed] .qstate {
+      background: var(--err);
+    }
+    .tip {
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--ok);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity .15s ease;
+    }
+    .copy:has([data-failed]) .tip {
+      color: var(--err);
+    }
+    .copy:has([data-copied]) .tip,
+    .copy:has([data-failed]) .tip {
+      opacity: 1;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+      align-items: center;
+      margin-block-end: .75rem;
+    }
+    search {
+      flex: 1 1 14rem;
+    }
+    #filter-input {
+      inline-size: 100%;
+      min-block-size: 2.25rem;
+      padding: .35rem .65rem;
+      font: inherit;
+      font-size: .9rem;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: .4rem;
+    }
+    .toggle-all {
+      min-block-size: 2.25rem;
+      padding: .35rem .75rem;
+      font: inherit;
+      font-size: .85rem;
+      font-weight: 500;
+      color: var(--fg);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: .4rem;
+      cursor: pointer;
+    }
+    [command="--toggle-all"][aria-expanded="true"] .expand,
+    [command="--toggle-all"][aria-expanded="false"] .collapse {
+      display: none;
+    }
+    .accordion {
+      display: grid;
+      gap: .5rem;
+    }
+    details {
+      border: 1px solid var(--border);
+      border-radius: .45rem;
+      background: var(--card);
+      content-visibility: auto;
+      contain-intrinsic-size: auto 3rem;
+    }
+    details[hidden] {
+      display: none;
+    }
+    summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .6rem .75rem;
+      font-weight: 600;
+      font-size: .95rem;
+      cursor: pointer;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::before {
+      content: "▸";
+      display: inline-block;
+      transition: transform .15s ease;
+    }
+    details[open] > summary::before {
+      transform: rotate(90deg);
+    }
+    .exp-badge {
+      font-size: .78rem;
+      padding: .1rem .4rem;
+      border-radius: .25rem;
+      background: var(--border);
+    }
+    .exp-body {
+      padding: 0 .75rem .75rem;
+      display: grid;
+      gap: .75rem;
+    }
+    .file-block {
+      border: 1px solid var(--border);
+      border-radius: .35rem;
+      background: var(--code-bg);
+      overflow: hidden;
+    }
+    .file-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      padding: .35rem .6rem;
+      border-block-end: 1px solid var(--border);
+      background: var(--card);
+    }
+    .fname {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: .85rem;
+      font-weight: 600;
+    }
+    .copy-btn {
+      min-inline-size: 3.5rem;
+      min-block-size: 1.85rem;
+      padding: .25rem .6rem;
+      font: inherit;
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--accent-fg);
+      background: var(--accent);
+      border: none;
+      border-radius: .3rem;
+      cursor: pointer;
+    }
+    .copy-btn[data-copied] {
+      background: var(--ok);
+    }
+    .copy-btn[data-failed] {
+      background: var(--err);
+    }
+    pre {
+      margin: 0;
+      padding: .65rem;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: .82rem;
+      line-height: 1.38;
+      tab-size: 2;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tip, summary::before { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Web Technology Lab (BCSL504)</h1>
+        <p class="sub">Click any button to copy its complete source code directly to clipboard.</p>
+      </div>
+      <p class="sub" id="global-status" role="status" aria-live="polite"></p>
+    </header>
+
+    <section aria-labelledby="quick-heading">
+      <div class="section-head">
+        <h2 id="quick-heading">One-Click Program Copy</h2>
+      </div>
+      <div class="quick-grid">
+        
+<button type="button" class="qbtn" command="--copy" commandfor="code-1" data-label="1 · Myfirstwebpage.html"><span class="qlabel">1 · Myfirstwebpage.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-2" data-label="2 · Table.html"><span class="qlabel">2 · Table.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-3a" data-label="3a · index.html"><span class="qlabel">3a · index.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-3b" data-label="3b · style.css"><span class="qlabel">3b · style.css</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-4" data-label="4 · registration.html"><span class="qlabel">4 · registration.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-5" data-label="5 · newpaper.html"><span class="qlabel">5 · newpaper.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-6" data-label="6 · calculator.html"><span class="qlabel">6 · calculator.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-7a" data-label="7a · 7.html"><span class="qlabel">7a · 7.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-7b" data-label="7b · hash.js"><span class="qlabel">7b · hash.js</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-8a" data-label="8a · visitor.php"><span class="qlabel">8a · visitor.php</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-8b-sql" data-label="8b · database.sql"><span class="qlabel">8b · database.sql</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-8b-php" data-label="8b · sort_students.php"><span class="qlabel">8b · sort_students.php</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-9" data-label="9 · 9.html"><span class="qlabel">9 · 9.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-10a" data-label="10a · sample.txt"><span class="qlabel">10a · sample.txt</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-10b" data-label="10b · data.json"><span class="qlabel">10b · data.json</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-10c" data-label="10c · program10.html"><span class="qlabel">10c · program10.html</span><span class="qstate" aria-hidden="true">Copy</span></button>
+      </div>
+    </section>
+
+    <section class="accordion" id="programs-accordion" aria-labelledby="browse-heading">
+      <div class="section-head">
+        <h2 id="browse-heading">Inspect &amp; Copy Source Code</h2>
+      </div>
+      <div class="controls">
+        <search>
+          <input type="search" id="filter-input" aria-label="Filter experiments or filenames" placeholder="Filter by experiment, title, or filename (e.g. calculator, php, ajax)...">
+        </search>
+        <button type="button" class="toggle-all" commandfor="programs-accordion" command="--toggle-all" aria-expanded="false">
+          <span class="expand">Expand all</span>
+          <span class="collapse">Collapse all</span>
+        </button>
+      </div>
+    <details data-search="exp 1 basic html tags myfirstwebpage.html">
+      <summary><span class="exp-badge">Exp 1</span> Basic HTML tags</summary>
+      <div class="exp-body">
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-1" class="fname">Myfirstwebpage.html</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-1" aria-label="Copy Myfirstwebpage.html">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-1" tabindex="0"><code id="code-1">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;My First Web Page&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;marquee&gt;Basic HTML Tags&lt;/marquee&gt;
+  &lt;h1&gt;Computer Science and Engineering&lt;/h1&gt;
+  &lt;h2&gt;Web Technology Laboratory&lt;/h2&gt;
+  &lt;h3&gt;HTML Programming&lt;/h3&gt;
+  &lt;h4&gt;CSS Programming&lt;/h4&gt;
+  &lt;h5&gt;JavaScript Programming&lt;/h5&gt;
+  &lt;h6&gt;Web Development&lt;/h6&gt;
+  &lt;hr&gt;
+  &lt;p&gt;
+    CSE stands for Computer Science and Engineering.
+    HTML is used to create web pages.
+  &lt;/p&gt;
+  This is first line
+  &lt;br&gt;
+  This is second line
+  &lt;br&gt;
+  &lt;blockquote&gt;
+    Computer Science is the study of computers, programming and software systems.
+  &lt;/blockquote&gt;
+  &lt;pre&gt;
+    Name       : Yash Koparde
+    Department : CSE
+    Semester   : 5th Semester
+    Subject    : Web Technology Lab
+  &lt;/pre&gt;
+  &lt;hr&gt;
+  &lt;b&gt;This is bold Text&lt;/b&gt;
+  &lt;br&gt;
+  &lt;u&gt;This is Underline Tag&lt;/u&gt;
+  &lt;br&gt;
+  &lt;i&gt;This is italic Tag&lt;/i&gt;
+  &lt;br&gt;
+  &lt;strong&gt;This is strong Text&lt;/strong&gt;
+  &lt;br&gt;
+  &lt;small&gt;This is small Text&lt;/small&gt;
+  &lt;br&gt;
+  &lt;del&gt;This is Deleted Text&lt;/del&gt;
+  &lt;br&gt;
+  Water Formula = H&lt;sub&gt;2&lt;/sub&gt;O
+  &lt;br&gt;
+  Square = X&lt;sup&gt;2&lt;/sup&gt;
+  &lt;br&gt;
+  &lt;q&gt;HTML is easy to learn&lt;/q&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      </div>
+    </details>
+    <details data-search="exp 2 class timetable table.html">
+      <summary><span class="exp-badge">Exp 2</span> Class timetable</summary>
+      <div class="exp-body">
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-2" class="fname">Table.html</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-2" aria-label="Copy Table.html">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-2" tabindex="0"><code id="code-2">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;Time Table&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h2 align=&quot;center&quot;&gt;CSE Time Table&lt;/h2&gt;
+  &lt;table border=&quot;1&quot; cellpadding=&quot;10&quot; align=&quot;center&quot;&gt;
+    &lt;thead&gt;
+      &lt;tr bgcolor=&quot;lightblue&quot;&gt;
+        &lt;th&gt;Day&lt;/th&gt;
+        &lt;th&gt;9-10&lt;/th&gt;
+        &lt;th&gt;10-11&lt;/th&gt;
+        &lt;th&gt;11-12&lt;/th&gt;
+        &lt;th&gt;Lunch&lt;/th&gt;
+        &lt;th&gt;1-2&lt;/th&gt;
+        &lt;th&gt;2-3&lt;/th&gt;
+      &lt;/tr&gt;
+    &lt;/thead&gt;
+    &lt;tbody&gt;
+      &lt;tr bgcolor=&quot;yellow&quot;&gt;
+        &lt;td&gt;Monday&lt;/td&gt;
+        &lt;td&gt;Math&lt;/td&gt;
+        &lt;td&gt;English&lt;/td&gt;
+        &lt;td bgcolor=&quot;#D2B48C&quot;&gt;Lab&lt;/td&gt;
+        &lt;td rowspan=&quot;3&quot;&gt;Break&lt;/td&gt;
+        &lt;td colspan=&quot;2&quot; bgcolor=&quot;pink&quot;&gt;Elective&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr bgcolor=&quot;orange&quot;&gt;
+        &lt;td&gt;Tuesday&lt;/td&gt;
+        &lt;td&gt;Java&lt;/td&gt;
+        &lt;td&gt;Math&lt;/td&gt;
+        &lt;td bgcolor=&quot;#D2B48C&quot;&gt;Lab&lt;/td&gt;
+        &lt;td&gt;English&lt;/td&gt;
+        &lt;td bgcolor=&quot;pink&quot;&gt;Elective&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr bgcolor=&quot;yellow&quot;&gt;
+        &lt;td&gt;Wednesday&lt;/td&gt;
+        &lt;td&gt;English&lt;/td&gt;
+        &lt;td&gt;Java&lt;/td&gt;
+        &lt;td&gt;Math&lt;/td&gt;
+        &lt;td colspan=&quot;2&quot; bgcolor=&quot;lightgreen&quot;&gt;Web Lab&lt;/td&gt;
+      &lt;/tr&gt;
+    &lt;/tbody&gt;
+    &lt;tfoot&gt;
+      &lt;tr bgcolor=&quot;blue&quot;&gt;
+        &lt;td colspan=&quot;7&quot; align=&quot;center&quot; style=&quot;color: white;&quot;&gt;End of Time Table&lt;/td&gt;
+      &lt;/tr&gt;
+    &lt;/tfoot&gt;
+  &lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      </div>
+    </details>
+    <details data-search="exp 3 external css index.html style.css">
+      <summary><span class="exp-badge">Exp 3</span> External CSS</summary>
+      <div class="exp-body">
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-3a" class="fname">index.html</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-3a" aria-label="Copy index.html">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-3a" tabindex="0"><code id="code-3a">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;Styled HTML Page&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;style.css&quot;&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h2&gt;Main Heading&lt;/h2&gt;
+  &lt;h3&gt;SubHeading&lt;/h3&gt;
+  &lt;hr&gt;
+  &lt;p&gt;This is paragraph styled using CSS.&lt;/p&gt;
+  &lt;div&gt;
+    This is DIV Element
+    &lt;span&gt;This is SPAN Text&lt;/span&gt;
+  &lt;/div&gt;
+  &lt;p&gt;Current Time: &lt;time&gt;10:30 AM&lt;/time&gt;&lt;/p&gt;
+  &lt;img src=&quot;computer.jpg&quot; alt=&quot;Computer Image&quot;&gt;
+  &lt;p&gt;Visit &lt;a href=&quot;https://www.google.com&quot;&gt;Google&lt;/a&gt;&lt;/p&gt;
+  &lt;p class=&quot;highlight&quot;&gt;
+    This paragraph uses a class selector
+  &lt;/p&gt;
+  &lt;p id=&quot;special-paragraph&quot;&gt;This paragraph uses an ID selector&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-3b" class="fname">style.css</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-3b" aria-label="Copy style.css">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-3b" tabindex="0"><code id="code-3b">* {
+  margin: 0;
+  padding: 0;
+}
+h2 {
+  color: blue;
+  text-align: center;
+}
+h3 {
+  color: green;
+}
+hr {
+  border: 2px solid red;
+}
+p {
+  font-family: Arial, Helvetica, sans-serif;
+  margin: 10px;
+}
+div {
+  background-color: pink;
+  padding: 10px;
+}
+span {
+  color: orange;
+  font-weight: bold;
+}
+time {
+  color: brown;
+}
+img {
+  width: 300px;
+  height: 200px;
+}
+a {
+  color: blue;
+  text-decoration: none;
+}
+a:hover {
+  color: red;
+}
+.highlight {
+  background-color: yellow;
+}
+#special-paragraph {
+  color: purple;
+  font-size: 18px;
+}</code></pre>
+      </div>
+      </div>
+    </details>
+    <details data-search="exp 4 registration form registration.html">
+      <summary><span class="exp-badge">Exp 4</span> Registration form</summary>
+      <div class="exp-body">
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-4" class="fname">registration.html</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-4" aria-label="Copy registration.html">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-4" tabindex="0"><code id="code-4">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;Registration Form&lt;/title&gt;
+  &lt;style&gt;
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: lightblue;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      width: 500px;
+      background-color: white;
+      padding: 20px;
+    }
+    h2 {
+      text-align: center;
+      color: darkblue;
+    }
+    table {
+      width: 100%;
+    }
+    td {
+      padding: 8px;
+      font-size: 16px;
+      color: black;
+    }
+    input, select, textarea {
+      font-size: 14px;
+      padding: 5px;
+    }
+    .buttons {
+      text-align: center;
+    }
+    .submit {
+      background-color: green;
+      color: white;
+    }
+    .reset {
+      background-color: red;
+      color: white;
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class=&quot;container&quot;&gt;
+    &lt;h2&gt;Student Registration Form&lt;/h2&gt;
+    &lt;form&gt;
+      &lt;table&gt;
+        &lt;tr&gt;
+          &lt;td&gt;Name:&lt;/td&gt;
+          &lt;td&gt;&lt;input type=&quot;text&quot;&gt;&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td&gt;Email:&lt;/td&gt;
+          &lt;td&gt;&lt;input type=&quot;email&quot;&gt;&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td&gt;Date of Birth:&lt;/td&gt;
+          &lt;td&gt;&lt;input type=&quot;date&quot;&gt;&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td&gt;Password:&lt;/td&gt;
+          &lt;td&gt;&lt;input type=&quot;password&quot;&gt;&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td&gt;Gender:&lt;/td&gt;
+          &lt;td&gt;
+            &lt;input type=&quot;radio&quot; name=&quot;gender&quot;&gt; Male
+            &lt;input type=&quot;radio&quot; name=&quot;gender&quot;&gt; Female
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td&gt;Skills:&lt;/td&gt;
+          &lt;td&gt;
+            &lt;input type=&quot;checkbox&quot;&gt; HTML
+            &lt;input type=&quot;checkbox&quot;&gt; CSS
+            &lt;input type=&quot;checkbox&quot;&gt; JavaScript
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td&gt;Department:&lt;/td&gt;
+          &lt;td&gt;
+            &lt;select&gt;
+              &lt;option&gt;CSE&lt;/option&gt;
+              &lt;option&gt;ECE&lt;/option&gt;
+              &lt;option&gt;EEE&lt;/option&gt;
+            &lt;/select&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td&gt;Address:&lt;/td&gt;
+          &lt;td&gt;&lt;textarea rows=&quot;3&quot; cols=&quot;22&quot;&gt;&lt;/textarea&gt;&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;td colspan=&quot;2&quot; class=&quot;buttons&quot;&gt;
+            &lt;input type=&quot;submit&quot; value=&quot;Register&quot; class=&quot;submit&quot;&gt;
+            &lt;input type=&quot;reset&quot; value=&quot;Reset&quot; class=&quot;reset&quot;&gt;
+          &lt;/td&gt;
+        &lt;/tr&gt;
+      &lt;/table&gt;
+    &lt;/form&gt;
+  &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      </div>
+    </details>
+    <details data-search="exp 5 semantic html newspaper newpaper.html">
+      <summary><span class="exp-badge">Exp 5</span> Semantic HTML newspaper</summary>
+      <div class="exp-body">
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-5" class="fname">newpaper.html</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-5" aria-label="Copy newpaper.html">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-5" tabindex="0"><code id="code-5">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;Newspaper&lt;/title&gt;
+  &lt;style&gt;
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f2f2f2;
+      color: #333;
+    }
+    header {
+      background-color: #1e3a5f;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+    nav {
+      background-color: #333;
+      color: white;
+      padding: 10px;
+      text-align: center;
+    }
+    section {
+      background-color: white;
+      padding: 15px;
+      margin: 10px;
+    }
+    article {
+      background-color: #e8f4f8;
+      padding: 15px;
+      margin: 10px;
+    }
+    aside {
+      background-color: #fff3cd;
+      padding: 15px;
+      margin: 10px;
+    }
+    figure {
+      text-align: center;
+      background-color: #eeeeee;
+      padding: 10px;
+    }
+    figcaption {
+      color: #555;
+      font-size: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 16px;
+    }
+    th, td {
+      border: 1px solid black;
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background-color: #1e3a5f;
+      color: white;
+    }
+    footer {
+      background-color: #333;
+      color: white;
+      text-align: center;
+      padding: 15px;
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;header&gt;
+    &lt;h1&gt;DAILY NEWS&lt;/h1&gt;
+    &lt;p&gt;Your Daily Newspaper&lt;/p&gt;
+  &lt;/header&gt;
+  &lt;nav&gt;
+    Home | National | Sports | Technology
+  &lt;/nav&gt;
+  &lt;section&gt;
+    &lt;h2&gt;Today&#x27;s News&lt;/h2&gt;
+    &lt;article&gt;
+      &lt;h3&gt;Technology News&lt;/h3&gt;
+      &lt;p&gt;New technology is helping people in education, healthcare and communication.&lt;/p&gt;
+    &lt;/article&gt;
+    &lt;article&gt;
+      &lt;h3&gt;Sports News&lt;/h3&gt;
+      &lt;p&gt;Students and athletes are actively participating in different sports events.&lt;/p&gt;
+    &lt;/article&gt;
+  &lt;/section&gt;
+  &lt;aside&gt;
+    &lt;h3&gt;Latest Updates&lt;/h3&gt;
+    &lt;p&gt;Weather: Pleasant&lt;/p&gt;
+    &lt;p&gt;Education: New Courses Announced&lt;/p&gt;
+  &lt;/aside&gt;
+  &lt;figure&gt;
+    &lt;img src=&quot;cal.jpg&quot; width=&quot;50&quot; height=&quot;50&quot; alt=&quot;Newspaper&quot;&gt;
+    &lt;figcaption&gt;Daily Newspaper&lt;/figcaption&gt;
+  &lt;/figure&gt;
+  &lt;section&gt;
+    &lt;h2&gt;News Table&lt;/h2&gt;
+    &lt;table&gt;
+      &lt;tr&gt;
+        &lt;th&gt;Category&lt;/th&gt;
+        &lt;th&gt;News&lt;/th&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td&gt;Education&lt;/td&gt;
+        &lt;td&gt;New Courses Introduced&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td&gt;Sports&lt;/td&gt;
+        &lt;td&gt;College Sports Event Begins&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+        &lt;td&gt;Technology&lt;/td&gt;
+        &lt;td&gt;New Technology Launched&lt;/td&gt;
+      &lt;/tr&gt;
+    &lt;/table&gt;
+  &lt;/section&gt;
+  &lt;footer&gt;
+    &lt;p&gt;&amp;copy; 2026 Daily News | All Rights Reserved&lt;/p&gt;
+  &lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      </div>
+    </details>
+    <details data-search="exp 6 simple calculator calculator.html">
+      <summary><span class="exp-badge">Exp 6</span> Simple calculator</summary>
+      <div class="exp-body">
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-6" class="fname">calculator.html</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-6" aria-label="Copy calculator.html">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-6" tabindex="0"><code id="code-6">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;Simple Calculator&lt;/title&gt;
+  &lt;style&gt;
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: lightblue;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .calculator {
+      background-color: white;
+      padding: 30px;
+      width: 350px;
+      text-align: center;
+      border-radius: 10px;
+    }
+    h2 {
+      background: darkblue;
+      color: white;
+      padding: 10px;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      box-sizing: border-box;
+    }
+    button {
+      background: blue;
+      color: white;
+      cursor: pointer;
+    }
+    #result {
+      background: lightgreen;
+      padding: 10px;
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class=&quot;calculator&quot;&gt;
+    &lt;h2&gt;Simple Calculator&lt;/h2&gt;
+    &lt;input type=&quot;number&quot; id=&quot;num1&quot; placeholder=&quot;First Number&quot; step=&quot;any&quot;&gt;
+    &lt;input type=&quot;number&quot; id=&quot;num2&quot; placeholder=&quot;Second Number&quot; step=&quot;any&quot;&gt;
+    &lt;select id=&quot;operation&quot;&gt;
+      &lt;option value=&quot;sum&quot;&gt;Sum&lt;/option&gt;
+      &lt;option value=&quot;product&quot;&gt;Product&lt;/option&gt;
+      &lt;option value=&quot;difference&quot;&gt;Difference&lt;/option&gt;
+      &lt;option value=&quot;remainder&quot;&gt;Remainder&lt;/option&gt;
+      &lt;option value=&quot;quotient&quot;&gt;Quotient&lt;/option&gt;
+      &lt;option value=&quot;power&quot;&gt;Power&lt;/option&gt;
+      &lt;option value=&quot;sqrt&quot;&gt;Square Root&lt;/option&gt;
+      &lt;option value=&quot;square&quot;&gt;Square&lt;/option&gt;
+    &lt;/select&gt;
+    &lt;button onclick=&quot;calculate()&quot;&gt;Calculate&lt;/button&gt;
+    &lt;p id=&quot;result&quot;&gt;Result appears here&lt;/p&gt;
+  &lt;/div&gt;
+  &lt;script&gt;
+    function calculate() {
+      let a = document.getElementById(&quot;num1&quot;).value;
+      let b = document.getElementById(&quot;num2&quot;).value;
+      let op = document.getElementById(&quot;operation&quot;).value;
+      let result;
+      if (a.trim() === &quot;&quot; || b.trim() === &quot;&quot;) {
+        result = &quot;Enter Both Numbers&quot;;
+      } else {
+        a = Number(a);
+        b = Number(b);
+        switch (op) {
+          case &quot;sum&quot;:
+            result = a + b;
+            break;
+          case &quot;product&quot;:
+            result = a * b;
+            break;
+          case &quot;difference&quot;:
+            result = a - b;
+            break;
+          case &quot;remainder&quot;:
+            result = b === 0 ? &quot;Cannot divide by zero&quot; : a % b;
+            break;
+          case &quot;quotient&quot;:
+            result = b === 0 ? &quot;Cannot divide by zero&quot; : a / b;
+            break;
+          case &quot;power&quot;:
+            result = Math.pow(a, b);
+            break;
+          case &quot;sqrt&quot;:
+            result = (a &lt; 0 || b &lt; 0)
+              ? &quot;No real square root for negative numbers&quot;
+              : &quot;First: &quot; + Math.sqrt(a) + &quot;, Second: &quot; + Math.sqrt(b);
+            break;
+          case &quot;square&quot;:
+            result = &quot;First: &quot; + (a * a) + &quot;, Second: &quot; + (b * b);
+            break;
+        }
+      }
+      document.getElementById(&quot;result&quot;).textContent = &quot;Result: &quot; + result;
+    }
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      </div>
+    </details>
+    <details data-search="exp 7 json, csv and sha-256 hashing 7.html hash.js">
+      <summary><span class="exp-badge">Exp 7</span> JSON, CSV and SHA-256 hashing</summary>
+      <div class="exp-body">
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-7a" class="fname">7.html</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-7a" aria-label="Copy 7.html">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-7a" tabindex="0"><code id="code-7a">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;Simple Converter&lt;/title&gt;
+  &lt;style&gt;
+    body {
+      font-family: Arial, sans-serif;
+      background: #eee;
+      margin: 25px;
+    }
+    h1 {
+      text-align: center;
+      color: #17456b;
+    }
+    section {
+      background: white;
+      padding: 12px;
+      margin: 12px;
+      border-radius: 4px;
+    }
+    textarea {
+      width: 98%;
+      height: 65px;
+      font-family: monospace;
+    }
+    button {
+      background: #1768a6;
+      color: white;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    button:hover {
+      background: #125282;
+    }
+    pre {
+      background: #e5f4e8;
+      padding: 8px;
+      white-space: pre-wrap;
+      border-radius: 4px;
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Simple Converter&lt;/h1&gt;
+  &lt;section&gt;
+    &lt;h3&gt;1. Format JSON (Parse &amp; Pretty-Print)&lt;/h3&gt;
+    &lt;textarea id=&quot;a&quot;&gt;{&quot;name&quot;:&quot;Alice&quot;,&quot;age&quot;:30}&lt;/textarea&gt;
+    &lt;button onclick=&quot;objectConvert()&quot;&gt;Format JSON&lt;/button&gt;
+    &lt;pre id=&quot;out1&quot;&gt;&lt;/pre&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h3&gt;2. JSON to Date&lt;/h3&gt;
+    &lt;textarea id=&quot;b&quot;&gt;{&quot;date&quot;:&quot;2024-09-01&quot;}&lt;/textarea&gt;
+    &lt;button onclick=&quot;dateConvert()&quot;&gt;Convert Date&lt;/button&gt;
+    &lt;pre id=&quot;out2&quot;&gt;&lt;/pre&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h3&gt;3. JSON to CSV&lt;/h3&gt;
+    &lt;textarea id=&quot;c&quot;&gt;[{&quot;name&quot;:&quot;Alice&quot;,&quot;age&quot;:30},{&quot;name&quot;:&quot;Bob&quot;,&quot;age&quot;:25}]&lt;/textarea&gt;
+    &lt;button onclick=&quot;toCSV()&quot;&gt;JSON to CSV&lt;/button&gt;
+    &lt;pre id=&quot;out3&quot;&gt;&lt;/pre&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h3&gt;4. CSV to JSON&lt;/h3&gt;
+    &lt;textarea id=&quot;d&quot;&gt;name,age
+Alice,30
+Bob,25&lt;/textarea&gt;
+    &lt;button onclick=&quot;toJSON()&quot;&gt;CSV to JSON&lt;/button&gt;
+    &lt;pre id=&quot;out4&quot;&gt;&lt;/pre&gt;
+  &lt;/section&gt;
+  &lt;script&gt;
+    function get(id) {
+      return document.getElementById(id).value;
+    }
+    function show(id, result) {
+      document.getElementById(id).textContent = result;
+    }
+    function objectConvert() {
+      let obj = JSON.parse(get(&quot;a&quot;));
+      show(&quot;out1&quot;, JSON.stringify(obj, null, 2));
+    }
+    function dateConvert() {
+      let obj = JSON.parse(get(&quot;b&quot;));
+      let date = new Date(obj.date);
+      show(&quot;out2&quot;, date.toUTCString());
+    }
+    function toCSV() {
+      let rows = JSON.parse(get(&quot;c&quot;));
+      let keys = Object.keys(rows[0]);
+      let csv = [keys.join(&quot;,&quot;)];
+      rows.forEach(row =&gt; {
+        csv.push(keys.map(key =&gt; row[key]).join(&quot;,&quot;));
+      });
+      show(&quot;out3&quot;, csv.join(&quot;\n&quot;));
+    }
+    function toJSON() {
+      let lines = get(&quot;d&quot;).trim().split(/\r?\n/);
+      let keys = lines[0].split(&quot;,&quot;);
+      let rows = lines.slice(1).map(line =&gt; {
+        let values = line.split(&quot;,&quot;);
+        let obj = {};
+        keys.forEach((key, i) =&gt; obj[key] = values[i]);
+        return obj;
+      });
+      show(&quot;out4&quot;, JSON.stringify(rows, null, 2));
+    }
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-7b" class="fname">hash.js</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-7b" aria-label="Copy hash.js">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-7b" tabindex="0"><code id="code-7b">const crypto = require(&quot;crypto&quot;);
+const text = &quot;Vtucode&quot;;
+const hash = crypto.createHash(&quot;sha256&quot;).update(text).digest(&quot;hex&quot;);
+console.log(hash);</code></pre>
+      </div>
+      </div>
+    </details>
+    <details data-search="exp 8(a) php visitor counter visitor.php">
+      <summary><span class="exp-badge">Exp 8(a)</span> PHP visitor counter</summary>
+      <div class="exp-body">
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-8a" class="fname">visitor.php</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-8a" aria-label="Copy visitor.php">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-8a" tabindex="0"><code id="code-8a">&lt;?php
+$file = &quot;count.txt&quot;;
+if (!file_exists($file)) {
+  file_put_contents($file, &quot;0&quot;);
+}
+$count = (int)file_get_contents($file);
+$count++;
+file_put_contents($file, $count);
+?&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;Visitor Count&lt;/title&gt;
+  &lt;style&gt;
+    body {
+      background: lightblue;
+      text-align: center;
+      font-family: Arial, sans-serif;
+      padding-top: 100px;
+    }
+    h1 { color: darkblue; }
+    h2 { color: green; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Welcome to our Website&lt;/h1&gt;
+  &lt;h2&gt;Visitor Count&lt;/h2&gt;
+  &lt;h3&gt;Total Visitors: &lt;?php echo $count; ?&gt;&lt;/h3&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      </div>
+    </details>
+    <details data-search="exp 8(b) student records using selection sort database.sql sort_students.php">
+      <summary><span class="exp-badge">Exp 8(b)</span> Student records using selection sort</summary>
+      <div class="exp-body">
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-8b-sql" class="fname">database.sql</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-8b-sql" aria-label="Copy database.sql">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-8b-sql" tabindex="0"><code id="code-8b-sql">CREATE DATABASE students;
+USE students;
+CREATE TABLE students (
+  id INT PRIMARY KEY,
+  name VARCHAR(50),
+  usn VARCHAR(20),
+  branch VARCHAR(20),
+  email VARCHAR(100),
+  address VARCHAR(100)
+);
+INSERT INTO students VALUES
+  (1, &#x27;Rohan Sharma&#x27;, &#x27;2VT21CS045&#x27;, &#x27;CSE&#x27;, &#x27;rohan@example.com&#x27;, &#x27;Belagavi&#x27;),
+  (2, &#x27;Ananya Rao&#x27;, &#x27;2VT21CS008&#x27;, &#x27;CSE&#x27;, &#x27;ananya@example.com&#x27;, &#x27;Hubballi&#x27;),
+  (3, &#x27;Yash Koparde&#x27;, &#x27;2VT21CS032&#x27;, &#x27;CSE&#x27;, &#x27;yash@example.com&#x27;, &#x27;Belagavi&#x27;),
+  (4, &#x27;Kiran Kulkarni&#x27;, &#x27;2VT21IS019&#x27;, &#x27;ISE&#x27;, &#x27;kiran@example.com&#x27;, &#x27;Dharwad&#x27;);</code></pre>
+      </div>
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-8b-php" class="fname">sort_students.php</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-8b-php" aria-label="Copy sort_students.php">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-8b-php" tabindex="0"><code id="code-8b-php">&lt;?php
+$conn = new mysqli(&quot;localhost&quot;, &quot;root&quot;, &quot;&quot;, &quot;students&quot;);
+if ($conn-&gt;connect_error) {
+  die(&quot;Connection Failed: &quot; . $conn-&gt;connect_error);
+}
+$result = $conn-&gt;query(&quot;SELECT * FROM students&quot;);
+$students = [];
+while ($row = $result-&gt;fetch_assoc()) {
+  $students[] = $row;
+}
+// Selection sort by name
+$n = count($students);
+for ($i = 0; $i &lt; $n; $i++) {
+  $min = $i;
+  for ($j = $i + 1; $j &lt; $n; $j++) {
+    if ($students[$j][&#x27;name&#x27;] &lt; $students[$min][&#x27;name&#x27;]) {
+      $min = $j;
+    }
+  }
+  $temp = $students[$i];
+  $students[$i] = $students[$min];
+  $students[$min] = $temp;
+}
+?&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;Students Record&lt;/title&gt;
+  &lt;style&gt;
+    body {
+      background: lightblue;
+      text-align: center;
+      font-family: Arial, sans-serif;
+    }
+    table {
+      width: 90%;
+      margin: auto;
+      border-collapse: collapse;
+      background: white;
+    }
+    th, td {
+      border: 1px solid black;
+      padding: 10px;
+    }
+    th {
+      background: steelblue;
+      color: white;
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h2&gt;Sorted Students Records by Name&lt;/h2&gt;
+  &lt;table&gt;
+    &lt;tr&gt;
+      &lt;th&gt;ID&lt;/th&gt;
+      &lt;th&gt;Name&lt;/th&gt;
+      &lt;th&gt;USN&lt;/th&gt;
+      &lt;th&gt;Branch&lt;/th&gt;
+      &lt;th&gt;Email&lt;/th&gt;
+      &lt;th&gt;Address&lt;/th&gt;
+    &lt;/tr&gt;
+    &lt;?php foreach ($students as $s) { ?&gt;
+    &lt;tr&gt;
+      &lt;?php foreach ($s as $value) { ?&gt;
+        &lt;td&gt;&lt;?php echo htmlspecialchars($value); ?&gt;&lt;/td&gt;
+      &lt;?php } ?&gt;
+    &lt;/tr&gt;
+    &lt;?php } ?&gt;
+  &lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      </div>
+    </details>
+    <details data-search="exp 9 jquery 9.html">
+      <summary><span class="exp-badge">Exp 9</span> jQuery</summary>
+      <div class="exp-body">
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-9" class="fname">9.html</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-9" aria-label="Copy 9.html">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-9" tabindex="0"><code id="code-9">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;script src=&quot;https://code.jquery.com/jquery-3.6.0.min.js&quot;&gt;&lt;/script&gt;
+  &lt;title&gt;jQuery Example&lt;/title&gt;
+  &lt;style&gt;
+    body {
+      font-family: &#x27;Roboto&#x27;, Arial, sans-serif;
+      background-color: #f4f7f6;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      text-align: center;
+      background: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      transition: transform 0.3s ease-in-out;
+    }
+    .container:hover {
+      transform: scale(1.02);
+    }
+    #paragraph {
+      margin-bottom: 20px;
+      color: #333;
+      font-size: 18px;
+      line-height: 1.5;
+    }
+    #list {
+      margin-bottom: 20px;
+      list-style: none;
+      padding: 0;
+    }
+    #list li {
+      background: #e8f0fe;
+      margin: 5px 0;
+      padding: 10px;
+      border-radius: 8px;
+      transition: background 0.3s;
+    }
+    #list li:hover {
+      background: #d0e2fe;
+    }
+    .box {
+      padding: 0 10px;
+      width: 100px;
+      height: 100px;
+      background-color: #007bff;
+      margin: 20px auto;
+      line-height: 100px;
+      color: white;
+      text-align: center;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+    button {
+      padding: 12px 24px;
+      margin: 10px;
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      background: #007bff;
+      color: white;
+      transition: box-shadow 0.3s, transform 0.2s;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+    button:hover, button:focus {
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #007bff;
+    }
+    button:active {
+      background: #004494;
+      transform: translateY(0);
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class=&quot;container&quot;&gt;
+    &lt;h2&gt;jQuery Example&lt;/h2&gt;
+    &lt;p id=&quot;paragraph&quot;&gt;This is an existing paragraph.&lt;/p&gt;
+    &lt;ul id=&quot;list&quot;&gt;
+      &lt;li&gt;List item 1&lt;/li&gt;
+      &lt;li&gt;List item 2&lt;/li&gt;
+    &lt;/ul&gt;
+    &lt;div class=&quot;box&quot; id=&quot;box&quot;&gt;Animate me!&lt;/div&gt;
+    &lt;button id=&quot;appendButton&quot;&gt;Append Content&lt;/button&gt;
+    &lt;button id=&quot;animateButton&quot;&gt;Animate Box&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;script&gt;
+    $(document).ready(function () {
+      $(&quot;#appendButton&quot;).click(function () {
+        $(&quot;#paragraph&quot;).append(&quot; Appended text.&quot;);
+        $(&quot;#list&quot;).append(&quot;&lt;li&gt;New appended list item&lt;/li&gt;&quot;);
+      });
+      $(&quot;#animateButton&quot;).click(function () {
+        $(&quot;#box&quot;).stop(true, true).css({
+          width: &quot;100px&quot;,
+          height: &quot;100px&quot;,
+          opacity: 1,
+          backgroundColor: &quot;blue&quot;
+        }).animate({
+          width: &quot;200px&quot;,
+          height: &quot;200px&quot;,
+          opacity: 0.5
+        }, 1000, function () {
+          $(this).css(&quot;background-color&quot;, &quot;green&quot;);
+        });
+      });
+    });
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      </div>
+    </details>
+    <details data-search="exp 10 ajax sample.txt data.json program10.html">
+      <summary><span class="exp-badge">Exp 10</span> AJAX</summary>
+      <div class="exp-body">
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-10a" class="fname">sample.txt</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-10a" aria-label="Copy sample.txt">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-10a" tabindex="0"><code id="code-10a">Hello Students! This text is loaded using AJAX.</code></pre>
+      </div>
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-10b" class="fname">data.json</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-10b" aria-label="Copy data.json">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-10b" tabindex="0"><code id="code-10b">{
+  &quot;name&quot;: &quot;John&quot;,
+  &quot;age&quot;: 20,
+  &quot;city&quot;: &quot;Belagavi&quot;
+}</code></pre>
+      </div>
+      <div class="file-block">
+        <div class="file-head">
+          <span id="cap-code-10c" class="fname">program10.html</span>
+          <span class="copy">
+            <span class="tip" role="status"></span>
+            <button type="button" class="copy-btn" command="--copy" commandfor="code-10c" aria-label="Copy program10.html">
+              <span class="btn-text">Copy</span>
+            </button>
+          </span>
+        </div>
+        <pre role="region" aria-labelledby="cap-code-10c" tabindex="0"><code id="code-10c">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;AJAX Program&lt;/title&gt;
+  &lt;script src=&quot;https://code.jquery.com/jquery-3.7.1.min.js&quot;&gt;&lt;/script&gt;
+  &lt;style&gt;
+    body {
+      font-family: Arial, sans-serif;
+      background-color: lightblue;
+      padding: 20px;
+    }
+    button {
+      padding: 10px;
+      margin: 5px;
+      background-color: blue;
+      color: white;
+    }
+    div {
+      background-color: white;
+      padding: 10px;
+      margin: 10px;
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h2&gt;AJAX Program&lt;/h2&gt;
+  &lt;h3&gt;a) AJAX without jQuery&lt;/h3&gt;
+  &lt;button onclick=&quot;withoutJquery()&quot;&gt;Load Text&lt;/button&gt;
+  &lt;div id=&quot;output1&quot;&gt;&lt;/div&gt;
+  &lt;h3&gt;b) AJAX with jQuery&lt;/h3&gt;
+  &lt;button onclick=&quot;withJquery()&quot;&gt;Load Text&lt;/button&gt;
+  &lt;div id=&quot;output2&quot;&gt;&lt;/div&gt;
+  &lt;h3&gt;c) getJSON()&lt;/h3&gt;
+  &lt;button onclick=&quot;getJsonData()&quot;&gt;Load JSON&lt;/button&gt;
+  &lt;div id=&quot;output3&quot;&gt;&lt;/div&gt;
+  &lt;h3&gt;d) parseJSON()&lt;/h3&gt;
+  &lt;button onclick=&quot;parseJsonData()&quot;&gt;Parse JSON&lt;/button&gt;
+  &lt;div id=&quot;output4&quot;&gt;&lt;/div&gt;
+  &lt;script&gt;
+    function withoutJquery() {
+      var xhttp = new XMLHttpRequest();
+      xhttp.onload = function () {
+        document.getElementById(&quot;output1&quot;).innerHTML = this.responseText;
+      };
+      xhttp.open(&quot;GET&quot;, &quot;sample.txt&quot;);
+      xhttp.send();
+    }
+    function withJquery() {
+      $.ajax({
+        url: &quot;sample.txt&quot;,
+        success: function (data) {
+          $(&quot;#output2&quot;).html(data);
+        }
+      });
+    }
+    function getJsonData() {
+      $.getJSON(&quot;data.json&quot;, function (data) {
+        $(&quot;#output3&quot;).html(
+          &quot;Name: &quot; + data.name +
+          &quot;&lt;br&gt;Age: &quot; + data.age +
+          &quot;&lt;br&gt;City: &quot; + data.city
+        );
+      });
+    }
+    function parseJsonData() {
+      var text = &#x27;{&quot;name&quot;:&quot;John&quot;,&quot;age&quot;:20,&quot;city&quot;:&quot;Belagavi&quot;}&#x27;;
+      var obj = $.parseJSON(text);
+      $(&quot;#output4&quot;).html(
+        &quot;Name: &quot; + obj.name +
+        &quot;&lt;br&gt;Age: &quot; + obj.age +
+        &quot;&lt;br&gt;City: &quot; + obj.city
+      );
+    }
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      </div>
+    </details>
+    </section>
+  </main>
+
+  <script>
+    const timers = new WeakMap();
+    const globalStatus = document.getElementById("global-status");
+    let lastMsg = "";
+
+    function legacyCopy(text) {
+      const prev = document.activeElement;
+      const ta = Object.assign(document.createElement("textarea"), { value: text });
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+      document.body.append(ta);
+      ta.select();
+      try {
+        return document.execCommand("copy");
+      } finally {
+        ta.remove();
+        prev?.focus({ preventScroll: true });
+      }
+    }
+
+    function report(button, ok) {
+      const tip = button.previousElementSibling;
+      const stateEl = button.querySelector(".qstate, .btn-text");
+      clearTimeout(timers.get(button));
+      button.removeAttribute("data-copied");
+      button.removeAttribute("data-failed");
+      let msg = ok ? "Copied" : "Copy failed";
+      if (msg === lastMsg) msg += "\u00A0";
+      lastMsg = msg;
+      if (tip && tip.classList.contains("tip")) tip.textContent = "";
+      void button.offsetWidth;
+      button.setAttribute(ok ? "data-copied" : "data-failed", "");
+      if (stateEl) stateEl.textContent = ok ? "Copied!" : "Failed";
+      requestAnimationFrame(() => {
+        if (tip && tip.classList.contains("tip")) tip.textContent = msg;
+        const label = button.dataset.label || button.getAttribute("aria-label") || "program";
+        globalStatus.textContent = ok ? "Copied " + label + " to clipboard" : "Copy failed";
+      });
+      timers.set(button, setTimeout(() => {
+        button.removeAttribute("data-copied");
+        button.removeAttribute("data-failed");
+        if (tip && tip.classList.contains("tip")) tip.textContent = "";
+        if (stateEl) stateEl.textContent = "Copy";
+      }, 1800));
+    }
+
+    async function copyTarget(button, target) {
+      const text = target.textContent;
+      if (!text) return;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else if (!legacyCopy(text)) {
+          throw new Error("Copy failed");
+        }
+        report(button, true);
+      } catch {
+        if (legacyCopy(text)) report(button, true);
+        else report(button, false);
+      }
+    }
+
+    function toggleAll(button, container) {
+      const expand = button.getAttribute("aria-expanded") !== "true";
+      for (const d of container.querySelectorAll(":scope > details:not([hidden])")) {
+        d.open = expand;
+      }
+      button.setAttribute("aria-expanded", String(expand));
+    }
+
+    document.addEventListener("command", (e) => {
+      if (e.command === "--copy") copyTarget(e.source, e.target);
+      else if (e.command === "--toggle-all") toggleAll(e.source, e.target);
+    }, true);
+
+    if (!("CommandEvent" in window)) {
+      document.addEventListener("click", (e) => {
+        if (e.defaultPrevented) return;
+        const btn = e.target.closest("button[command]");
+        if (!btn) return;
+        const cmd = btn.getAttribute("command");
+        const target = document.getElementById(btn.getAttribute("commandfor"));
+        if (!target) return;
+        if (cmd === "--copy") copyTarget(btn, target);
+        else if (cmd === "--toggle-all") toggleAll(btn, target);
+      });
+    }
+
+    document.addEventListener("toggle", (e) => {
+      if (!e.target.matches("#programs-accordion > details")) return;
+      const acc = e.target.parentElement;
+      const btn = acc.querySelector('[command="--toggle-all"]');
+      if (!btn) return;
+      const items = acc.querySelectorAll(":scope > details:not([hidden])");
+      btn.setAttribute("aria-expanded", String(items.length > 0 && Array.prototype.every.call(items, d => d.open)));
+    }, true);
+
+    document.getElementById("filter-input").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      for (const d of document.querySelectorAll("#programs-accordion > details")) {
+        d.hidden = q !== "" && !d.dataset.search.includes(q);
+      }
+    });
+  </script>
+</body>
+</html>
