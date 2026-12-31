@@ -65,7 +65,7 @@
     }
     .quick-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
       gap: .5rem;
       margin-block-end: 1.25rem;
     }
@@ -75,10 +75,10 @@
       gap: .45rem;
       min-inline-size: 0;
     }
-    .qbtn {
+    .qcard {
       inline-size: 100%;
       min-block-size: 2.5rem;
-      padding: .45rem .65rem;
+      padding: .4rem .55rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -90,13 +90,42 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: .45rem;
-      cursor: pointer;
-      text-align: start;
     }
-    .qbtn:hover {
+    .qcard:has([data-copied]), .qcard:has([data-saved]) {
+      border-color: var(--ok);
+    }
+    .qcard:has([data-failed]) {
+      border-color: var(--err);
+    }
+    .qactions {
+      display: flex;
+      align-items: center;
+      gap: .3rem;
+      flex: none;
+    }
+    .qbtn, .qdl {
+      min-block-size: 1.75rem;
+      padding: .2rem .5rem;
+      font: inherit;
+      font-size: .75rem;
+      font-weight: 600;
+      border-radius: .28rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .qbtn {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+    .qdl {
+      background: transparent;
+      color: var(--fg);
+      border-color: var(--border);
+    }
+    .qdl:hover {
       border-color: var(--accent);
     }
-    .qbtn:focus-visible, .copy-btn:focus-visible, .toggle-all:focus-visible, input:focus-visible, summary:focus-visible {
+    .qbtn:focus-visible, .qdl:focus-visible, .copy-btn:focus-visible, .dl-btn:focus-visible, .toggle-all:focus-visible, input:focus-visible, summary:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
@@ -105,26 +134,14 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .qstate {
-      flex: none;
-      font-size: .75rem;
-      font-weight: 600;
-      padding: .12rem .4rem;
-      border-radius: .25rem;
-      background: var(--accent);
+    .qbtn[data-copied], .qdl[data-saved] {
+      background: var(--ok);
       color: var(--accent-fg);
-    }
-    .qbtn[data-copied] {
       border-color: var(--ok);
     }
-    .qbtn[data-copied] .qstate {
-      background: var(--ok);
-    }
     .qbtn[data-failed] {
-      border-color: var(--err);
-    }
-    .qbtn[data-failed] .qstate {
       background: var(--err);
+      color: var(--accent-fg);
     }
     .tip {
       font-size: .75rem;
@@ -242,21 +259,33 @@
       font-size: .85rem;
       font-weight: 600;
     }
-    .copy-btn {
+    .copy-btn, .dl-btn {
       min-inline-size: 3.5rem;
       min-block-size: 1.85rem;
       padding: .25rem .6rem;
       font: inherit;
       font-size: .8rem;
       font-weight: 600;
-      color: var(--accent-fg);
-      background: var(--accent);
-      border: none;
       border-radius: .3rem;
       cursor: pointer;
     }
-    .copy-btn[data-copied] {
+    .copy-btn {
+      color: var(--accent-fg);
+      background: var(--accent);
+      border: none;
+    }
+    .dl-btn {
+      color: var(--fg);
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .dl-btn:hover {
+      border-color: var(--accent);
+    }
+    .copy-btn[data-copied], .dl-btn[data-saved] {
       background: var(--ok);
+      color: var(--accent-fg);
+      border-color: var(--ok);
     }
     .copy-btn[data-failed] {
       background: var(--err);
@@ -280,7 +309,7 @@
     <header>
       <div>
         <h1>Web Technology Lab (BCSL504)</h1>
-        <p class="sub">Click any button to copy its complete source code directly to clipboard.</p>
+        <p class="sub">Copy code directly or save files as <code>internalexam-&lt;filename&gt;</code>.</p>
       </div>
       <p class="sub" id="global-status" role="status" aria-live="polite"></p>
     </header>
@@ -291,7 +320,7 @@
       </div>
       <div class="quick-grid">
         
-<button type="button" class="qbtn" command="--copy" commandfor="code-1" data-label="1 · Myfirstwebpage.html"><span class="qlabel">1 · Myfirstwebpage.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-2" data-label="2 · Table.html"><span class="qlabel">2 · Table.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-3a" data-label="3a · index.html"><span class="qlabel">3a · index.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-3b" data-label="3b · style.css"><span class="qlabel">3b · style.css</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-4" data-label="4 · registration.html"><span class="qlabel">4 · registration.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-5" data-label="5 · newpaper.html"><span class="qlabel">5 · newpaper.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-6" data-label="6 · calculator.html"><span class="qlabel">6 · calculator.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-7a" data-label="7a · 7.html"><span class="qlabel">7a · 7.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-7b" data-label="7b · hash.js"><span class="qlabel">7b · hash.js</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-8a" data-label="8a · visitor.php"><span class="qlabel">8a · visitor.php</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-8b-sql" data-label="8b · database.sql"><span class="qlabel">8b · database.sql</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-8b-php" data-label="8b · sort_students.php"><span class="qlabel">8b · sort_students.php</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-9" data-label="9 · 9.html"><span class="qlabel">9 · 9.html</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-10a" data-label="10a · sample.txt"><span class="qlabel">10a · sample.txt</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-10b" data-label="10b · data.json"><span class="qlabel">10b · data.json</span><span class="qstate" aria-hidden="true">Copy</span></button>        <button type="button" class="qbtn" command="--copy" commandfor="code-10c" data-label="10c · program10.html"><span class="qlabel">10c · program10.html</span><span class="qstate" aria-hidden="true">Copy</span></button>
+<div class="qcard"><span class="qlabel" title="1 · Myfirstwebpage.html">1 · Myfirstwebpage.html</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-1" data-label="1 · Myfirstwebpage.html" aria-label="Copy Myfirstwebpage.html"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-1" data-filename="internalexam-myfirstwebpage.html" aria-label="Download internalexam-myfirstwebpage.html" title="Download internalexam-myfirstwebpage.html"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="2 · Table.html">2 · Table.html</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-2" data-label="2 · Table.html" aria-label="Copy Table.html"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-2" data-filename="internalexam-table.html" aria-label="Download internalexam-table.html" title="Download internalexam-table.html"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="3a · index.html">3a · index.html</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-3a" data-label="3a · index.html" aria-label="Copy index.html"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-3a" data-filename="internalexam-index.html" aria-label="Download internalexam-index.html" title="Download internalexam-index.html"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="3b · style.css">3b · style.css</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-3b" data-label="3b · style.css" aria-label="Copy style.css"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-3b" data-filename="internalexam-style.css" aria-label="Download internalexam-style.css" title="Download internalexam-style.css"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="4 · registration.html">4 · registration.html</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-4" data-label="4 · registration.html" aria-label="Copy registration.html"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-4" data-filename="internalexam-registration.html" aria-label="Download internalexam-registration.html" title="Download internalexam-registration.html"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="5 · newpaper.html">5 · newpaper.html</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-5" data-label="5 · newpaper.html" aria-label="Copy newpaper.html"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-5" data-filename="internalexam-newpaper.html" aria-label="Download internalexam-newpaper.html" title="Download internalexam-newpaper.html"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="6 · calculator.html">6 · calculator.html</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-6" data-label="6 · calculator.html" aria-label="Copy calculator.html"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-6" data-filename="internalexam-calculator.html" aria-label="Download internalexam-calculator.html" title="Download internalexam-calculator.html"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="7a · 7.html">7a · 7.html</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-7a" data-label="7a · 7.html" aria-label="Copy 7.html"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-7a" data-filename="internalexam-7.html" aria-label="Download internalexam-7.html" title="Download internalexam-7.html"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="7b · hash.js">7b · hash.js</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-7b" data-label="7b · hash.js" aria-label="Copy hash.js"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-7b" data-filename="internalexam-hash.js" aria-label="Download internalexam-hash.js" title="Download internalexam-hash.js"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="8a · visitor.php">8a · visitor.php</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-8a" data-label="8a · visitor.php" aria-label="Copy visitor.php"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-8a" data-filename="internalexam-visitor.php" aria-label="Download internalexam-visitor.php" title="Download internalexam-visitor.php"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="8b · database.sql">8b · database.sql</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-8b-sql" data-label="8b · database.sql" aria-label="Copy database.sql"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-8b-sql" data-filename="internalexam-database.sql" aria-label="Download internalexam-database.sql" title="Download internalexam-database.sql"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="8b · sort_students.php">8b · sort_students.php</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-8b-php" data-label="8b · sort_students.php" aria-label="Copy sort_students.php"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-8b-php" data-filename="internalexam-sort_students.php" aria-label="Download internalexam-sort_students.php" title="Download internalexam-sort_students.php"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="9 · 9.html">9 · 9.html</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-9" data-label="9 · 9.html" aria-label="Copy 9.html"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-9" data-filename="internalexam-9.html" aria-label="Download internalexam-9.html" title="Download internalexam-9.html"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="10a · sample.txt">10a · sample.txt</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-10a" data-label="10a · sample.txt" aria-label="Copy sample.txt"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-10a" data-filename="internalexam-sample.txt" aria-label="Download internalexam-sample.txt" title="Download internalexam-sample.txt"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="10b · data.json">10b · data.json</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-10b" data-label="10b · data.json" aria-label="Copy data.json"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-10b" data-filename="internalexam-data.json" aria-label="Download internalexam-data.json" title="Download internalexam-data.json"><span class="dlstate">Save</span></button></div></div>        <div class="qcard"><span class="qlabel" title="10c · program10.html">10c · program10.html</span><div class="qactions"><button type="button" class="qbtn" command="--copy" commandfor="code-10c" data-label="10c · program10.html" aria-label="Copy program10.html"><span class="qstate">Copy</span></button><button type="button" class="qdl" command="--download" commandfor="code-10c" data-filename="internalexam-program10.html" aria-label="Download internalexam-program10.html" title="Download internalexam-program10.html"><span class="dlstate">Save</span></button></div></div>
       </div>
     </section>
 
@@ -318,6 +347,9 @@
             <span class="tip" role="status"></span>
             <button type="button" class="copy-btn" command="--copy" commandfor="code-1" aria-label="Copy Myfirstwebpage.html">
               <span class="btn-text">Copy</span>
+            </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-1" data-filename="internalexam-myfirstwebpage.html" aria-label="Download internalexam-myfirstwebpage.html">
+              <span class="dl-text">Download</span>
             </button>
           </span>
         </div>
@@ -387,6 +419,9 @@
             <span class="tip" role="status"></span>
             <button type="button" class="copy-btn" command="--copy" commandfor="code-2" aria-label="Copy Table.html">
               <span class="btn-text">Copy</span>
+            </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-2" data-filename="internalexam-table.html" aria-label="Download internalexam-table.html">
+              <span class="dl-text">Download</span>
             </button>
           </span>
         </div>
@@ -458,6 +493,9 @@
             <button type="button" class="copy-btn" command="--copy" commandfor="code-3a" aria-label="Copy index.html">
               <span class="btn-text">Copy</span>
             </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-3a" data-filename="internalexam-index.html" aria-label="Download internalexam-index.html">
+              <span class="dl-text">Download</span>
+            </button>
           </span>
         </div>
         <pre role="region" aria-labelledby="cap-code-3a" tabindex="0"><code id="code-3a">&lt;!DOCTYPE html&gt;
@@ -494,6 +532,9 @@
             <span class="tip" role="status"></span>
             <button type="button" class="copy-btn" command="--copy" commandfor="code-3b" aria-label="Copy style.css">
               <span class="btn-text">Copy</span>
+            </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-3b" data-filename="internalexam-style.css" aria-label="Download internalexam-style.css">
+              <span class="dl-text">Download</span>
             </button>
           </span>
         </div>
@@ -557,6 +598,9 @@ a:hover {
             <span class="tip" role="status"></span>
             <button type="button" class="copy-btn" command="--copy" commandfor="code-4" aria-label="Copy registration.html">
               <span class="btn-text">Copy</span>
+            </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-4" data-filename="internalexam-registration.html" aria-label="Download internalexam-registration.html">
+              <span class="dl-text">Download</span>
             </button>
           </span>
         </div>
@@ -683,6 +727,9 @@ a:hover {
             <span class="tip" role="status"></span>
             <button type="button" class="copy-btn" command="--copy" commandfor="code-5" aria-label="Copy newpaper.html">
               <span class="btn-text">Copy</span>
+            </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-5" data-filename="internalexam-newpaper.html" aria-label="Download internalexam-newpaper.html">
+              <span class="dl-text">Download</span>
             </button>
           </span>
         </div>
@@ -824,6 +871,9 @@ a:hover {
             <button type="button" class="copy-btn" command="--copy" commandfor="code-6" aria-label="Copy calculator.html">
               <span class="btn-text">Copy</span>
             </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-6" data-filename="internalexam-calculator.html" aria-label="Download internalexam-calculator.html">
+              <span class="dl-text">Download</span>
+            </button>
           </span>
         </div>
         <pre role="region" aria-labelledby="cap-code-6" tabindex="0"><code id="code-6">&lt;!DOCTYPE html&gt;
@@ -947,6 +997,9 @@ a:hover {
             <span class="tip" role="status"></span>
             <button type="button" class="copy-btn" command="--copy" commandfor="code-7a" aria-label="Copy 7.html">
               <span class="btn-text">Copy</span>
+            </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-7a" data-filename="internalexam-7.html" aria-label="Download internalexam-7.html">
+              <span class="dl-text">Download</span>
             </button>
           </span>
         </div>
@@ -1073,6 +1126,9 @@ Bob,25&lt;/textarea&gt;
             <button type="button" class="copy-btn" command="--copy" commandfor="code-7b" aria-label="Copy hash.js">
               <span class="btn-text">Copy</span>
             </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-7b" data-filename="internalexam-hash.js" aria-label="Download internalexam-hash.js">
+              <span class="dl-text">Download</span>
+            </button>
           </span>
         </div>
         <pre role="region" aria-labelledby="cap-code-7b" tabindex="0"><code id="code-7b">const crypto = require(&quot;crypto&quot;);
@@ -1092,6 +1148,9 @@ console.log(hash);</code></pre>
             <span class="tip" role="status"></span>
             <button type="button" class="copy-btn" command="--copy" commandfor="code-8a" aria-label="Copy visitor.php">
               <span class="btn-text">Copy</span>
+            </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-8a" data-filename="internalexam-visitor.php" aria-label="Download internalexam-visitor.php">
+              <span class="dl-text">Download</span>
             </button>
           </span>
         </div>
@@ -1141,6 +1200,9 @@ file_put_contents($file, $count);
             <button type="button" class="copy-btn" command="--copy" commandfor="code-8b-sql" aria-label="Copy database.sql">
               <span class="btn-text">Copy</span>
             </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-8b-sql" data-filename="internalexam-database.sql" aria-label="Download internalexam-database.sql">
+              <span class="dl-text">Download</span>
+            </button>
           </span>
         </div>
         <pre role="region" aria-labelledby="cap-code-8b-sql" tabindex="0"><code id="code-8b-sql">CREATE DATABASE students;
@@ -1166,6 +1228,9 @@ INSERT INTO students VALUES
             <span class="tip" role="status"></span>
             <button type="button" class="copy-btn" command="--copy" commandfor="code-8b-php" aria-label="Copy sort_students.php">
               <span class="btn-text">Copy</span>
+            </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-8b-php" data-filename="internalexam-sort_students.php" aria-label="Download internalexam-sort_students.php">
+              <span class="dl-text">Download</span>
             </button>
           </span>
         </div>
@@ -1255,6 +1320,9 @@ for ($i = 0; $i &lt; $n; $i++) {
             <span class="tip" role="status"></span>
             <button type="button" class="copy-btn" command="--copy" commandfor="code-9" aria-label="Copy 9.html">
               <span class="btn-text">Copy</span>
+            </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-9" data-filename="internalexam-9.html" aria-label="Download internalexam-9.html">
+              <span class="dl-text">Download</span>
             </button>
           </span>
         </div>
@@ -1391,6 +1459,9 @@ for ($i = 0; $i &lt; $n; $i++) {
             <button type="button" class="copy-btn" command="--copy" commandfor="code-10a" aria-label="Copy sample.txt">
               <span class="btn-text">Copy</span>
             </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-10a" data-filename="internalexam-sample.txt" aria-label="Download internalexam-sample.txt">
+              <span class="dl-text">Download</span>
+            </button>
           </span>
         </div>
         <pre role="region" aria-labelledby="cap-code-10a" tabindex="0"><code id="code-10a">Hello Students! This text is loaded using AJAX.</code></pre>
@@ -1402,6 +1473,9 @@ for ($i = 0; $i &lt; $n; $i++) {
             <span class="tip" role="status"></span>
             <button type="button" class="copy-btn" command="--copy" commandfor="code-10b" aria-label="Copy data.json">
               <span class="btn-text">Copy</span>
+            </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-10b" data-filename="internalexam-data.json" aria-label="Download internalexam-data.json">
+              <span class="dl-text">Download</span>
             </button>
           </span>
         </div>
@@ -1418,6 +1492,9 @@ for ($i = 0; $i &lt; $n; $i++) {
             <span class="tip" role="status"></span>
             <button type="button" class="copy-btn" command="--copy" commandfor="code-10c" aria-label="Copy program10.html">
               <span class="btn-text">Copy</span>
+            </button>
+            <button type="button" class="dl-btn" command="--download" commandfor="code-10c" data-filename="internalexam-program10.html" aria-label="Download internalexam-program10.html">
+              <span class="dl-text">Download</span>
             </button>
           </span>
         </div>
@@ -1551,6 +1628,30 @@ for ($i = 0; $i &lt; $n; $i++) {
       }, 1800));
     }
 
+    function downloadTarget(button, target) {
+      const text = target.textContent;
+      const filename = button.dataset.filename || "program.txt";
+      if (!text) return;
+      const blob = new Blob([text + "\n"], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      const stateEl = button.querySelector(".dlstate, .dl-text");
+      const origText = button.classList.contains("dl-btn") ? "Download" : "Save";
+      clearTimeout(timers.get(button));
+      button.setAttribute("data-saved", "");
+      if (stateEl) stateEl.textContent = "Saved!";
+      globalStatus.textContent = "Downloaded " + filename;
+      timers.set(button, setTimeout(() => {
+        button.removeAttribute("data-saved");
+        if (stateEl) stateEl.textContent = origText;
+      }, 1800));
+    }
+
     async function copyTarget(button, target) {
       const text = target.textContent;
       if (!text) return;
@@ -1577,6 +1678,7 @@ for ($i = 0; $i &lt; $n; $i++) {
 
     document.addEventListener("command", (e) => {
       if (e.command === "--copy") copyTarget(e.source, e.target);
+      else if (e.command === "--download") downloadTarget(e.source, e.target);
       else if (e.command === "--toggle-all") toggleAll(e.source, e.target);
     }, true);
 
@@ -1589,6 +1691,7 @@ for ($i = 0; $i &lt; $n; $i++) {
         const target = document.getElementById(btn.getAttribute("commandfor"));
         if (!target) return;
         if (cmd === "--copy") copyTarget(btn, target);
+        else if (cmd === "--download") downloadTarget(btn, target);
         else if (cmd === "--toggle-all") toggleAll(btn, target);
       });
     }
